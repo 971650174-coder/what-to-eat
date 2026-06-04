@@ -1,0 +1,7 @@
+/* Global styles */
+page {
+  --primary: #FF6B35;
+  --primary-dark: #E55A2B;
+  --accent: #E63946;
+  --bg: #FFF8F0;
+}

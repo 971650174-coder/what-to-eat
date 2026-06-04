@@ -1,0 +1,5 @@
+# 不需要上线的文件
+*.docx
+*.jpg
+*.png
+ScreenShot_*

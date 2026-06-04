@@ -1,0 +1,5 @@
+<view class="box">
+  <text class="title">{{msg}}</text>
+  <text class="food" wx:if="{{result}}">{{result}}</text>
+  <button bindtap="doIt">摇一摇</button>
+</view>

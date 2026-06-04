@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>今天吃什么 🍽️</title>
+    <style>
+        /* ===== Reset & Variables ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        -webkit-tap-highlight-color: transparent;
+
+        :root {
+            --primary: #FF6B35;
+            --primary-light: #FF8F5E;
+            --primary-dark: #E55A2B;
+            --accent: #E63946;
+            --bg: #FFF8F0;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --text: #2D2D2D;
+            --text-light: #8C8C8C;
+            --shadow: 0 4px 20px rgba(0,0,0,0.08);
+            --radius: 16px;
+            --radius-sm: 12px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 40px;
+            background-image: radial-gradient(circle at 20% 20%, rgba(255,107,53,0.04) 0%, transparent 60%),
+                              radial-gradient(circle at 80% 80%, rgba(230,57,70,0.04) 0%, transparent 60%);
+        }
+
+        /* ===== Header ===== */
+        .header {
+            text-align: center;
+            padding: 40px 20px 24px;
+            user-select: none;
+        }
+        .header-icon { font-size: 44px; display: block; margin-bottom: 8px; }
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header p {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-top: 6px;
+            -webkit-text-fill-color: var(--text-light);
+        }
+
+        /* ===== Container ===== */
+        .container {
+            max-width: 420px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        /* ===== Section Title ===== */
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+            margin: 20px 0 12px 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .section-title .badge {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-light);
+            background: #F0F0F0;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-left: 4px;
+        }
+
+        /* ===== District Grid ===== */
+        .district-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        .district-btn {
+            position: relative;
+            padding: 12px 8px;
+            border: 2px solid transparent;
+            border-radius: var(--radius-sm);
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .district-btn:active {
+            transform: scale(0.95);
+        }
+        .district-btn .district-icon {
+            display: block;
+            font-size: 22px;
+            margin-bottom: 4px;
+        }
+        .district-btn.selected {
+            border-color: var(--primary);
+            background: rgba(255, 107, 53, 0.1);
+            box-shadow: 0 4px 16px rgba(255, 107, 53, 0.2);
+            transform: translateY(-2px);
+        }
+        .district-btn.selected::after {
+            content: '✓';
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            width: 22px;
+            height: 22px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            font-size: 12px;
+            line-height: 22px;
+            text-align: center;
+            font-weight: 700;
+            animation: popIn 0.3s ease;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            60% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .district-btn.all-district {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            border-color: transparent;
+        }
+        .district-btn.all-district.selected {
+            box-shadow: 0 4px 20px rgba(255, 107, 53, 0.4);
+        }
+        .district-btn.all-district.selected::after {
+            background: white;
+            color: var(--primary);
+        }
+
+        /* ===== Character (clickable) ===== */
+        .character-area {
+            text-align: center;
+            margin: 12px 0;
+            position: relative;
+        }
+        .character-btn {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+            padding: 10px 24px;
+            border-radius: 20px;
+            transition: all 0.25s ease;
+            position: relative;
+        }
+        .character-btn:active {
+            transform: scale(0.92);
+        }
+        .character-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .character-emoji {
+            font-size: 64px;
+            line-height: 1;
+            display: block;
+            filter: drop-shadow(0 4px 12px rgba(255, 107, 53, 0.2));
+            transition: transform 0.3s ease;
+        }
+        .character-btn:not(:disabled):hover .character-emoji {
+            transform: scale(1.08);
+        }
+        .character-btn.shaking .character-emoji {
+            animation: charShake 0.15s ease infinite alternate;
+        }
+        @keyframes charShake {
+            0% { transform: rotate(-8deg) scale(1.05); }
+            100% { transform: rotate(8deg) scale(1.05); }
+        }
+
+        .character-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-light);
+            background: rgba(255,255,255,0.7);
+            padding: 4px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+        .character-label.active {
+            color: var(--primary);
+            background: rgba(255, 107, 53, 0.1);
+        }
+        .character-label.picking-text {
+            animation: textPulse 0.3s ease infinite alternate;
+        }
+        @keyframes textPulse {
+            from { opacity: 0.6; }
+            to { opacity: 1; }
+        }
+
+        /* Speech bubble */
+        .character-speech {
+            position: absolute;
+            top: -12px;
+            right: -8px;
+            background: white;
+            padding: 5px 14px;
+            border-radius: 16px 16px 16px 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            white-space: nowrap;
+            z-index: 5;
+            animation: floatUp 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .character-speech::before {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 14px;
+            width: 8px;
+            height: 8px;
+            background: white;
+            transform: rotate(45deg);
+            border-radius: 1px;
+        }
+        @keyframes floatUp {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        /* ===== Shake Trigger Text ===== */
+        .shake-hint {
+            text-align: center;
+            margin: 4px 0 20px;
+            font-size: 13px;
+            color: var(--text-light);
+        }
+        .shake-hint span {
+            display: inline-block;
+            background: rgba(255, 107, 53, 0.08);
+            padding: 3px 14px;
+            border-radius: 20px;
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* ===== Result Area ===== */
+        .result-area {
+            display: none;
+            margin-bottom: 20px;
+            animation: fadeUp 0.5s ease;
+        }
+        .result-area.show { display: block; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 28px 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .result-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent), var(--primary));
+            background-size: 200% 100%;
+            animation: shimmer 2s linear infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 0% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .result-category {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            background: rgba(255, 107, 53, 0.1);
+            padding: 4px 14px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+        }
+        .result-name {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .result-name .name-text {
+            display: inline-block;
+            position: relative;
+        }
+        .result-tags {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .result-tag {
+            font-size: 12px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            background: #F5F5F5;
+            color: var(--text-light);
+        }
+        .result-area-name {
+            font-size: 13px;
+            color: var(--text-light);
+            margin-bottom: 4px;
+        }
+        .result-address {
+            font-size: 12px;
+            color: var(--text-light);
+            line-height: 1.5;
+        }
+
+        .result-again {
+            margin-top: 16px;
+            padding: 10px 32px;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--primary);
+            background: transparent;
+            border: 2px solid var(--primary);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .result-again:active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* ===== Animation classes ===== */
+        .slot-machine .result-name .name-text {
+            animation: slotSpin 0.1s ease;
+        }
+        @keyframes slotSpin {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        /* Quick flash animation during picking */
+        .picking .result-name .name-text {
+            animation: flashText 0.08s ease infinite alternate;
+        }
+        @keyframes flashText {
+            from { opacity: 1; }
+            to   { opacity: 0.3; }
+        }
+
+        /* ===== Empty State ===== */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-light);
+        }
+        .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+        .empty-state p { font-size: 14px; line-height: 1.6; }
+
+        /* ===== Footer Hint ===== */
+        .footer-hint {
+            text-align: center;
+            font-size: 12px;
+            color: #ccc;
+            margin-top: 20px;
+            padding: 0 20px;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 360px) {
+            .district-grid { gap: 8px; }
+            .district-btn { padding: 10px 6px; font-size: 13px; }
+            .result-name { font-size: 24px; }
+        }
+        @media (min-width: 500px) {
+            .container { max-width: 480px; }
+            .district-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== Header ===== -->
+    <div class="header">
+        <span class="header-icon">🍽️</span>
+        <h1>今天吃什么</h1>
+        <p>选个区，让命运替你决定</p>
+    </div>
+
+    <!-- ===== Main ===== -->
+    <div class="container">
+
+        <!-- District Selection -->
+        <div class="section-title">
+            📍 选个区 <span class="badge">点击选择</span>
+        </div>
+        <div class="district-grid" id="districtGrid">
+            <!-- Districts will be rendered by JS -->
+        </div>
+
+        <!-- Character (clickable trigger) -->
+        <div class="character-area">
+            <button class="character-btn" id="charBtn" disabled>
+                <span class="character-speech" id="charSpeech">先选个区呀😊</span>
+                <span class="character-emoji">👧</span>
+                <span class="character-label" id="charLabel">摇一摇</span>
+            </button>
+        </div>
+
+        <!-- Result -->
+        <div class="result-area" id="resultArea">
+            <div class="result-card" id="resultCard">
+                <div class="result-category" id="resultCategory">-</div>
+                <div class="result-name">🍴 <span class="name-text" id="resultName">?</span></div>
+                <div class="result-tags" id="resultTags"></div>
+                <div class="result-area-name" id="resultAreaName"></div>
+                <div class="result-address" id="resultAddress"></div>
+                <br>
+                <button class="result-again" id="againBtn">🎲 再摇一次</button>
+            </div>
+        </div>
+
+        <!-- Empty Hint -->
+        <div class="empty-state" id="emptyState">
+            <div class="icon">👆</div>
+            <p>先选一个区<br>然后戳一下小可爱 🎯</p>
+        </div>
+    </div>
+
+    <div class="footer-hint">— 摇到哪家吃哪家 —</div>
+
+    <script>
+        // ============================================================
+        // 广州餐厅数据（11区 + 全城随机）
+        // ============================================================
+        const RESTAURANTS = {
+            '天河区': [
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '天河城/正佳广场/维多利广场等' },
+                { name: '炳胜品味', category: '粤菜', tags: ['粤菜标杆', '精致'], address: '天河路/珠江新城等' },
+                { name: '陶陶居', category: '粤菜', tags: ['百年老店', '经典'], address: '天河城/太古汇等' },
+                { name: '太二酸菜鱼', category: '川菜', tags: ['酸菜鱼', '网红'], address: '天河城/正佳/万菱汇等' },
+                { name: '探鱼', category: '烤鱼', tags: ['烤鱼', '人气'], address: '正佳广场/天河城等' },
+                { name: '禄鼎记', category: '川菜', tags: ['酸菜鱼', '辣'], address: '天河城/兴盛路等' },
+                { name: '海底捞', category: '火锅', tags: ['服务好', '火锅'], address: '天河城/正佳/维多利等' },
+                { name: '八合里海记牛肉店', category: '潮汕牛肉火锅', tags: ['牛肉火锅', '鲜切'], address: '体育西/龙口西等' },
+                { name: '开饭', category: '粤菜', tags: ['年轻化', '精致'], address: '万菱汇/高德置地等' },
+                { name: '常来小聚', category: '粤菜', tags: ['街坊', '实惠'], address: '天河城/体育西等' },
+                { name: '椰客·海南椰子鸡', category: '椰子鸡', tags: ['椰子鸡', '清甜'], address: '正佳广场/天河城等' },
+                { name: '卡朋西餐', category: '西餐', tags: ['性价比', '简餐'], address: '天河城/东方宝泰等' },
+                { name: '万岁寿司', category: '日料', tags: ['回转寿司', '放题'], address: '天河城/正佳等' },
+                { name: '大雄寿司', category: '日料', tags: ['手握寿司', '口碑'], address: '体育西路/六运小区' },
+                { name: '萨莉亚', category: '意式简餐', tags: ['平价', '意面'], address: '天河城/时尚天河等' },
+            ],
+            '越秀区': [
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '北京路/中山五路等' },
+                { name: '广州酒家', category: '粤菜', tags: ['老字号', '经典'], address: '文昌南路/体育东等' },
+                { name: '北园酒家', category: '粤菜', tags: ['园林酒家', '传统'], address: '小北路' },
+                { name: '利苑酒家', category: '粤菜', tags: ['米其林', '高端'], address: '建设六马路' },
+                { name: '银记肠粉', category: '肠粉', tags: ['老字号', '布拉肠'], address: '北京路/惠福东路等' },
+                { name: '坚记面店', category: '面食', tags: ['伊面', '老字号'], address: '长寿东路' },
+                { name: '百花甜品', category: '甜品', tags: ['糖水', '老字号'], address: '文明路' },
+                { name: '永盈茶餐厅', category: '茶餐厅', tags: ['港式', '经典'], address: '北京路/文明路等' },
+                { name: '翠华餐厅', category: '茶餐厅', tags: ['港式', '连锁'], address: '中华广场等' },
+                { name: '惠食佳', category: '粤菜', tags: ['啫啫煲', '米其林'], address: '东风东路/滨江路等' },
+                { name: '西贝莜面村', category: '西北菜', tags: ['面食', '羊排'], address: '北京路/中华广场等' },
+                { name: '文和友', category: '湘菜', tags: ['长沙', '复古'], address: '北京路' },
+                { name: '大头虾·越式料理', category: '越南菜', tags: ['东南亚', '人气'], address: '光明广场/北京路' },
+                { name: '肥豚肉骨茶', category: '东南亚菜', tags: ['肉骨茶', '东南亚'], address: '文明路' },
+            ],
+            '荔湾区': [
+                { name: '陶陶居', category: '粤菜', tags: ['百年老店', '总店'], address: '第十甫路（总店）' },
+                { name: '广州酒家', category: '粤菜', tags: ['老字号', '总店'], address: '文昌南路（总店）' },
+                { name: '泮溪酒家', category: '粤菜', tags: ['园林酒家', '老字号'], address: '龙津西路' },
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '中山七路/康王路等' },
+                { name: '银记肠粉', category: '肠粉', tags: ['老字号', '布拉肠'], address: '上下九/宝华路等' },
+                { name: '宝华面店', category: '面食', tags: ['云吞面', '老字号'], address: '宝华路' },
+                { name: '顺记冰室', category: '甜品', tags: ['冰室', '手工雪糕'], address: '宝华路' },
+                { name: '伍湛记', category: '粥品', tags: ['及第粥', '老字号'], address: '龙津中路' },
+                { name: '陈添记鱼皮', category: '小吃', tags: ['鱼皮', '爽脆'], address: '宝华路' },
+                { name: '老西关濑粉', category: '小吃', tags: ['濑粉', '传统'], address: '泮塘路' },
+                { name: '吴系茶餐厅', category: '茶餐厅', tags: ['港式', '怀旧'], address: '中山七路/康王路等' },
+                { name: '开记甜品', category: '甜品', tags: ['糖水', '老字号'], address: '龙津东路' },
+                { name: '向群饭店', category: '粤菜', tags: ['粤菜', '街坊'], address: '龙津东路/中山七路等' },
+            ],
+            '海珠区': [
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '江南西/昌岗等' },
+                { name: '南园酒家', category: '粤菜', tags: ['园林酒家', '老字号'], address: '前进路' },
+                { name: '太二酸菜鱼', category: '川菜', tags: ['酸菜鱼', '网红'], address: '江南西/乐峰广场等' },
+                { name: '探鱼', category: '烤鱼', tags: ['烤鱼', '人气'], address: '江南西/乐峰广场等' },
+                { name: '海底捞', category: '火锅', tags: ['服务好', '火锅'], address: '江南西/乐峰广场等' },
+                { name: '八合里海记牛肉店', category: '潮汕牛肉火锅', tags: ['牛肉火锅', '鲜切'], address: '江南西/东晓南等' },
+                { name: '卡朋西餐', category: '西餐', tags: ['性价比', '简餐'], address: '江南西/乐峰广场等' },
+                { name: '萨莉亚', category: '意式简餐', tags: ['平价', '意面'], address: '江南西/乐峰广场等' },
+                { name: '万岁寿司', category: '日料', tags: ['回转寿司', '放题'], address: '江南西等' },
+                { name: '榕记', category: '粤菜', tags: ['蛇/鸡煲', '特色'], address: '工业大道/广州大道南等' },
+                { name: '椰客·海南椰子鸡', category: '椰子鸡', tags: ['椰子鸡', '清甜'], address: '乐峰广场等' },
+                { name: '开饭', category: '粤菜', tags: ['年轻化', '精致'], address: '乐峰广场等' },
+            ],
+            '白云区': [
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '白云万达/5号停机坪等' },
+                { name: '广州酒家', category: '粤菜', tags: ['老字号', '经典'], address: '白云新城等' },
+                { name: '太二酸菜鱼', category: '川菜', tags: ['酸菜鱼', '网红'], address: '白云万达/百信广场等' },
+                { name: '探鱼', category: '烤鱼', tags: ['烤鱼', '人气'], address: '白云万达/百信广场等' },
+                { name: '海底捞', category: '火锅', tags: ['服务好', '火锅'], address: '白云万达等' },
+                { name: '大家乐', category: '港式快餐', tags: ['快餐', '焗饭'], address: '白云万达/百信广场等' },
+                { name: '真功夫', category: '中式快餐', tags: ['快餐', '蒸品'], address: '白云万达/百信广场等' },
+                { name: '佬麻雀', category: '湘菜', tags: ['湘菜', '环境好'], address: '白云万达/百信广场等' },
+                { name: '洞庭土菜馆', category: '湘菜', tags: ['湘菜', '经典'], address: '白云大道/机场路等' },
+                { name: '九龙冰室', category: '茶餐厅', tags: ['港式', '冰室'], address: '百信广场等' },
+                { name: '必胜客', category: '西餐', tags: ['披萨', '休闲'], address: '白云万达/百信广场等' },
+                { name: '椰客·海南椰子鸡', category: '椰子鸡', tags: ['椰子鸡', '清甜'], address: '百信广场等' },
+            ],
+            '番禺区': [
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '番禺万达/祈福缤纷汇等' },
+                { name: '太二酸菜鱼', category: '川菜', tags: ['酸菜鱼', '网红'], address: '番禺万达/永旺梦乐城等' },
+                { name: '探鱼', category: '烤鱼', tags: ['烤鱼', '人气'], address: '番禺万达/永旺等' },
+                { name: '海底捞', category: '火锅', tags: ['服务好', '火锅'], address: '番禺万达/永旺等' },
+                { name: '八合里海记牛肉店', category: '潮汕牛肉火锅', tags: ['牛肉火锅', '鲜切'], address: '市桥/南村等' },
+                { name: '滋粥楼', category: '粤菜', tags: ['粥底火锅', '经典'], address: '南村/市桥等' },
+                { name: '表哥茶餐厅', category: '茶餐厅', tags: ['港式', '经典'], address: '市桥/祈福等' },
+                { name: '萨莉亚', category: '意式简餐', tags: ['平价', '意面'], address: '番禺万达/永旺等' },
+                { name: '必胜客', category: '西餐', tags: ['披萨', '休闲'], address: '番禺万达/永旺等' },
+                { name: '润园四季椰子鸡', category: '椰子鸡', tags: ['椰子鸡', '清甜'], address: '番禺万达/祈福等' },
+                { name: '椰客·海南椰子鸡', category: '椰子鸡', tags: ['椰子鸡', '清甜'], address: '番禺万达等' },
+                { name: '卡朋西餐', category: '西餐', tags: ['性价比', '简餐'], address: '番禺万达等' },
+            ],
+            '黄埔区': [
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '科学城/萝岗万达等' },
+                { name: '太二酸菜鱼', category: '川菜', tags: ['酸菜鱼', '网红'], address: '萝岗万达/奥园广场等' },
+                { name: '探鱼', category: '烤鱼', tags: ['烤鱼', '人气'], address: '萝岗万达等' },
+                { name: '海底捞', category: '火锅', tags: ['服务好', '火锅'], address: '萝岗万达等' },
+                { name: '大家乐', category: '港式快餐', tags: ['快餐', '焗饭'], address: '萝岗万达/奥园广场等' },
+                { name: '真功夫', category: '中式快餐', tags: ['快餐', '蒸品'], address: '萝岗万达/奥园广场等' },
+                { name: '万岁寿司', category: '日料', tags: ['回转寿司', '放题'], address: '萝岗万达/奥园广场等' },
+                { name: '必胜客', category: '西餐', tags: ['披萨', '休闲'], address: '萝岗万达/奥园广场等' },
+                { name: '萨莉亚', category: '意式简餐', tags: ['平价', '意面'], address: '萝岗万达等' },
+                { name: '椰客·海南椰子鸡', category: '椰子鸡', tags: ['椰子鸡', '清甜'], address: '萝岗万达等' },
+            ],
+            '花都区': [
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '花都广场/来又来广场等' },
+                { name: '海底捞', category: '火锅', tags: ['服务好', '火锅'], address: '花都广场/融创茂等' },
+                { name: '大家乐', category: '港式快餐', tags: ['快餐', '焗饭'], address: '花都广场/来又来等' },
+                { name: '真功夫', category: '中式快餐', tags: ['快餐', '蒸品'], address: '花都广场/来又来等' },
+                { name: '肯德基', category: '快餐', tags: ['炸鸡', '快餐'], address: '花都广场/融创茂等' },
+                { name: '必胜客', category: '西餐', tags: ['披萨', '休闲'], address: '花都广场/融创茂等' },
+                { name: '太二酸菜鱼', category: '川菜', tags: ['酸菜鱼', '网红'], address: '融创茂等' },
+                { name: '探鱼', category: '烤鱼', tags: ['烤鱼', '人气'], address: '融创茂等' },
+                { name: '萨莉亚', category: '意式简餐', tags: ['平价', '意面'], address: '融创茂等' },
+                { name: '九龙冰室', category: '茶餐厅', tags: ['港式', '冰室'], address: '来又来广场等' },
+            ],
+            '南沙区': [
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '南沙万达/金洲等' },
+                { name: '太二酸菜鱼', category: '川菜', tags: ['酸菜鱼', '网红'], address: '南沙万达等' },
+                { name: '探鱼', category: '烤鱼', tags: ['烤鱼', '人气'], address: '南沙万达等' },
+                { name: '海底捞', category: '火锅', tags: ['服务好', '火锅'], address: '南沙万达等' },
+                { name: '大家乐', category: '港式快餐', tags: ['快餐', '焗饭'], address: '南沙万达等' },
+                { name: '真功夫', category: '中式快餐', tags: ['快餐', '蒸品'], address: '南沙万达/金洲等' },
+                { name: '必胜客', category: '西餐', tags: ['披萨', '休闲'], address: '南沙万达等' },
+                { name: '萨莉亚', category: '意式简餐', tags: ['平价', '意面'], address: '南沙万达等' },
+                { name: '肯德基', category: '快餐', tags: ['炸鸡', '快餐'], address: '南沙万达/金洲等' },
+                { name: '椰客·海南椰子鸡', category: '椰子鸡', tags: ['椰子鸡', '清甜'], address: '南沙万达等' },
+            ],
+            '从化区': [
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '欣荣宏广场等' },
+                { name: '真功夫', category: '中式快餐', tags: ['快餐', '蒸品'], address: '欣荣宏广场/新世纪等' },
+                { name: '肯德基', category: '快餐', tags: ['炸鸡', '快餐'], address: '欣荣宏广场/新世纪等' },
+                { name: '麦当劳', category: '快餐', tags: ['汉堡', '快餐'], address: '欣荣宏广场等' },
+                { name: '大家乐', category: '港式快餐', tags: ['快餐', '焗饭'], address: '欣荣宏广场等' },
+                { name: '必胜客', category: '西餐', tags: ['披萨', '休闲'], address: '欣荣宏广场等' },
+                { name: '海底捞', category: '火锅', tags: ['服务好', '火锅'], address: '欣荣宏广场等' },
+                { name: '萨莉亚', category: '意式简餐', tags: ['平价', '意面'], address: '欣荣宏广场等' },
+                { name: '探鱼', category: '烤鱼', tags: ['烤鱼', '人气'], address: '欣荣宏广场等' },
+                { name: '太二酸菜鱼', category: '川菜', tags: ['酸菜鱼', '网红'], address: '欣荣宏广场等' },
+            ],
+            '增城区': [
+                { name: '点都德', category: '粤菜·茶点', tags: ['老字号', '茶点'], address: '增城万达/东汇城等' },
+                { name: '太二酸菜鱼', category: '川菜', tags: ['酸菜鱼', '网红'], address: '增城万达/东汇城等' },
+                { name: '探鱼', category: '烤鱼', tags: ['烤鱼', '人气'], address: '增城万达/东汇城等' },
+                { name: '海底捞', category: '火锅', tags: ['服务好', '火锅'], address: '增城万达等' },
+                { name: '大家乐', category: '港式快餐', tags: ['快餐', '焗饭'], address: '增城万达/东汇城等' },
+                { name: '真功夫', category: '中式快餐', tags: ['快餐', '蒸品'], address: '增城万达/东汇城等' },
+                { name: '麦当劳', category: '快餐', tags: ['汉堡', '快餐'], address: '增城万达/东汇城等' },
+                { name: '必胜客', category: '西餐', tags: ['披萨', '休闲'], address: '增城万达/东汇城等' },
+                { name: '萨莉亚', category: '意式简餐', tags: ['平价', '意面'], address: '增城万达等' },
+                { name: '椰客·海南椰子鸡', category: '椰子鸡', tags: ['椰子鸡', '清甜'], address: '增城万达等' },
+            ],
+        };
+
+        // ============================================================
+        // District list with icons
+        // ============================================================
+        const DISTRICTS = [
+            { id: '天河区', icon: '🌆' },
+            { id: '越秀区', icon: '🏛️' },
+            { id: '荔湾区', icon: '🏘️' },
+            { id: '海珠区', icon: '🌉' },
+            { id: '白云区', icon: '☁️' },
+            { id: '番禺区', icon: '🏯' },
+            { id: '黄埔区', icon: '🏭' },
+            { id: '花都区', icon: '🌸' },
+            { id: '南沙区', icon: '🌊' },
+            { id: '从化区', icon: '🌳' },
+            { id: '增城区', icon: '🌄' },
+            { id: 'all', icon: '🔀', label: '全城随机' },
+        ];
+
+        // ============================================================
+        // State
+        // ============================================================
+        let selectedDistrict = null;
+        let isPicking = false;
+
+        // ============================================================
+        // DOM references
+        // ============================================================
+        const grid = document.getElementById('districtGrid');
+        const charBtn = document.getElementById('charBtn');
+        const charSpeech = document.getElementById('charSpeech');
+        const charLabel = document.getElementById('charLabel');
+        const resultArea = document.getElementById('resultArea');
+        const resultCard = document.getElementById('resultCard');
+        const resultCategory = document.getElementById('resultCategory');
+        const resultName = document.getElementById('resultName');
+        const resultTags = document.getElementById('resultTags');
+        const resultAreaName = document.getElementById('resultAreaName');
+        const resultAddress = document.getElementById('resultAddress');
+        const againBtn = document.getElementById('againBtn');
+        const emptyState = document.getElementById('emptyState');
+
+        // ============================================================
+        // Helper: update speech
+        // ============================================================
+        function setSpeech(text) {
+            charSpeech.textContent = text;
+        }
+
+        // ============================================================
+        // Helper: get candidates
+        // ============================================================
+        function getCandidates() {
+            if (selectedDistrict === 'all') {
+                return Object.values(RESTAURANTS).flat();
+            }
+            return RESTAURANTS[selectedDistrict] || [];
+        }
+
+        // ============================================================
+        // Render districts
+        // ============================================================
+        function renderDistricts() {
+            grid.innerHTML = '';
+            DISTRICTS.forEach(d => {
+                const btn = document.createElement('button');
+                btn.className = 'district-btn' + (d.id === 'all' ? ' all-district' : '');
+                btn.dataset.district = d.id;
+                btn.innerHTML = `<span class="district-icon">${d.icon}</span>${d.label || d.id}`;
+                btn.addEventListener('click', () => selectDistrict(d.id));
+                grid.appendChild(btn);
+            });
+        }
+
+        // ============================================================
+        // Select district
+        // ============================================================
+        function selectDistrict(id) {
+            if (isPicking) return;
+            selectedDistrict = id;
+            document.querySelectorAll('.district-btn').forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.district === id);
+            });
+            charBtn.disabled = false;
+            charLabel.classList.add('active');
+            // Hide previous result
+            resultArea.classList.remove('show');
+            resultArea.style.display = 'none';
+            emptyState.style.display = 'block';
+            // Update speech
+            const name = id === 'all' ? '全城' : id;
+            setSpeech(`${name}走起！👀`);
+            charLabel.textContent = '点我摇一摇';
+        }
+
+        // ============================================================
+        // Shake & pick animation
+        // ============================================================
+        function doShake() {
+            if (isPicking || !selectedDistrict) return;
+
+            const candidates = getCandidates();
+            if (candidates.length === 0) return;
+
+            isPicking = true;
+            charBtn.disabled = true;
+            charBtn.classList.add('shaking');
+            charLabel.textContent = '摇摇摇...';
+            charLabel.classList.add('picking-text');
+
+            // Pre-compute final pick
+            const finalPick = candidates[Math.floor(Math.random() * candidates.length)];
+
+            emptyState.style.display = 'none';
+            resultArea.style.display = 'block';
+            resultArea.classList.add('show');
+            resultCard.classList.add('picking');
+
+            const totalFlashes = 18 + Math.floor(Math.random() * 8);
+            let flashCount = 0;
+
+            const doFlash = () => {
+                const r = candidates[Math.floor(Math.random() * candidates.length)];
+                resultCategory.textContent = r.category;
+                resultName.textContent = r.name;
+                resultTags.innerHTML = r.tags.map(t => `<span class="result-tag">#${t}</span>`).join('');
+                resultAreaName.textContent = selectedDistrict === 'all' ? '全城随机' : selectedDistrict;
+                resultAddress.textContent = r.address;
+                flashCount++;
+                if (flashCount >= totalFlashes) {
+                    // Show final result
+                    resultCategory.textContent = finalPick.category;
+                    resultName.textContent = finalPick.name;
+                    resultTags.innerHTML = finalPick.tags.map(t => `<span class="result-tag">#${t}</span>`).join('');
+                    resultAreaName.textContent = selectedDistrict === 'all' ? '全城随机' : selectedDistrict;
+                    resultAddress.textContent = finalPick.address;
+
+                    resultCard.classList.remove('picking');
+                    resultCard.classList.add('slot-machine');
+                    setTimeout(() => resultCard.classList.remove('slot-machine'), 300);
+
+                    setSpeech(`去吃${finalPick.name}吧！🎉`);
+                    charLabel.textContent = '再摇一次';
+
+                    isPicking = false;
+                    charBtn.disabled = false;
+                    charBtn.classList.remove('shaking');
+                    charLabel.classList.remove('picking-text');
+                }
+            };
+
+            let delay = 40;
+            const tick = () => {
+                doFlash();
+                if (flashCount < totalFlashes) {
+                    const progress = flashCount / totalFlashes;
+                    if (progress > 0.65) {
+                        delay = 40 + (progress - 0.65) / 0.35 * 280;
+                    }
+                    setTimeout(tick, delay);
+                }
+            };
+            tick();
+        }
+
+        // ============================================================
+        // Event Listeners
+        // ============================================================
+        charBtn.addEventListener('click', doShake);
+        againBtn.addEventListener('click', doShake);
+
+        // ============================================================
+        // Init
+        // ============================================================
+        renderDistricts();
+    </script>
+
+</body>
+</html>
